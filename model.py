@@ -149,9 +149,10 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
                  (n_xpyp + n_xmyp + n_xpym + n_xmym) -
                  20*n) / (6 * dx**2)
 
-        # Chemotaxis: −χ ∇·(b ∇n)
-        dn_dx = (n_xp - n_xm) / (2 * dx)
-        dn_dy = (n_yp - n_ym) / (2 * dx)
+        # Chemotaxis: −χ ∇·(b ∇n) using Sobel-like gradient for isotropy
+        # Includes diagonal neighbors → reduces axis-aligned branching bias
+        dn_dx = (n_xpyp + 2*n_xp + n_xpym - n_xmyp - 2*n_xm - n_xmym) / (8 * dx)
+        dn_dy = (n_xpyp + 2*n_yp + n_xmyp - n_xpym - 2*n_ym - n_xmym) / (8 * dx)
 
         # Nutrient-dependent chemotaxis: no energy to chase gradients in depleted zones
         chi_eff = chi * n
