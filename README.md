@@ -10,11 +10,11 @@
 
 | Metric | Value | Target | Status |
 |--------|-------|--------|--------|
-| Score | — | ≥ 0.90 | — |
-| Fractal dimension | — | > 1.5 | — |
-| Branch count | — | > 5 | — |
-| Spread area | — | 0.04–0.45 | — |
-| Density contrast | — | > 3.0 | — |
+| **Score** | **1.000** | ≥ 0.90 | **PASS** |
+| Fractal dimension | 1.590 | > 1.5 | PASS |
+| Branch count | 14 | > 5 | PASS |
+| Spread area | 0.095 | 0.04–0.45 | PASS |
+| Density contrast | 5.419 | > 3.0 | PASS |
 
 ---
 
@@ -48,7 +48,8 @@
 
 | Commit | Score | Topology | Specs Met | Key Parameters |
 |--------|-------|----------|-----------|----------------|
-| — | — | baseline | — | — |
+| 8d39172 | 0.853 | Keller-Segel baseline | 2/5 | χ/Db=759, Dn/Db=2191 |
+| 42f5a1a | **1.000** | KS + density-dep motility + quorum sensing | **5/5** | χ/Db=287, Dn/Db=559, δ=0.62 |
 
 ---
 
@@ -72,11 +73,13 @@ When χ/Db > ~5 and Dn/Db > ~3, small perturbations in the growth front amplify 
 ## Current Model
 
 ```
-∂b/∂t = Db·∇²b  −  χ·∇·(b·∇n)  +  μ·b·n       [bacteria]
-∂n/∂t = Dn·∇²n  −  γ·b·n                        [nutrient]
+∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n/(1+kq·b)   [bacteria]
+∂n/∂t = Dn·∇²n  −  γ·b·n                                      [nutrient]
+
+where Db_eff = Db / (1 + δ·b)   — crowded cells slow down
 ```
 
-*The AI may add biological mechanisms (quorum sensing, density-dependent motility, waste inhibitors) when the base model cannot achieve the target.*
+**Key insight**: Density-dependent motility (`δ=0.62`) was the critical addition. It prevents the colony from flooding the grid and keeps branch tips sharp. Quorum sensing (`kq`) had minimal effect at the optimized value.
 
 ---
 
@@ -84,9 +87,10 @@ When χ/Db > ~5 and Dn/Db > ~3, small perturbations in the growth front amplify 
 
 | Ratio | Value | Meaning |
 |-------|-------|---------|
-| χ/Db | — | Chemotaxis dominance (>5 → branching) |
-| Dn/Db | — | Long-range gradient strength |
-| μ/γ | — | Growth vs. consumption balance |
+| χ/Db | 287.2 | Chemotaxis dominance (>5 → branching) |
+| Dn/Db | 558.8 | Long-range gradient strength |
+| μ/γ | 0.063 | Growth vs. consumption balance |
+| δ | 0.62 | Density-dependent motility strength |
 
 ---
 
