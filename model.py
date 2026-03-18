@@ -95,16 +95,13 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     r_seed = max(2, grid_size // 30)
     b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
-    # Two-scale noise for symmetry breaking:
-    # 1. Strong noise at seed edge (5% of b0) — breaks initial symmetry
-    # 2. Tiny global noise (1e-6) — seeds Turing instability at growth front
-    #    but far too small to grow into visible density on its own
+    # Noise only at seed to break symmetry — NO global noise
+    # (any global noise grows exponentially to fill the grid)
     rng = np.random.default_rng(seed=42)
-    noise_r = r_seed + 2
-    noise_patch = rng.uniform(0, b0 * 0.05,
+    noise_r = r_seed + 3
+    noise_patch = rng.uniform(0, b0 * 0.1,
                               (2 * noise_r, 2 * noise_r))
     b[cx - noise_r:cx + noise_r, cy - noise_r:cy + noise_r] += noise_patch
-    b += rng.uniform(0, 1e-6, (grid_size, grid_size))
     b = np.clip(b, 0, None)
 
     # ── Save frames for animation (20 snapshots) ──────────────────────────────
@@ -147,8 +144,11 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         div_chemo = ((np.roll(flux_x, -1, 1) - np.roll(flux_x, 1, 1)) / (2 * dx) +
                      (np.roll(flux_y, -1, 0) - np.roll(flux_y, 1, 0)) / (2 * dx))
 
-        # Growth with quorum sensing (saturates at high density)
-        growth = mu * b * n / (1.0 + kq * b)
+        # Growth with quorum sensing + Allee effect
+        # Allee: growth requires minimum local density (prevents background noise from growing)
+        # At b=0.001, allee_factor ≈ 0.09; at b=0.1, allee_factor ≈ 0.91
+        allee_factor = b / (b + 0.01)
+        growth = mu * b * n * allee_factor / (1.0 + kq * b)
 
         # Updates
         db = dt * (diff_b - div_chemo + growth)
