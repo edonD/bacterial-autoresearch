@@ -62,14 +62,15 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     Keller-Segel with density-dependent motility + quorum sensing + starvation death.
 
     Two coupled PDEs:
-      ∂b/∂t = ∇·(Db_eff·∇b) − χ·∇·(b·∇n) + μ·b·n·allee/(1+kq·b) − d·b·(1−n)
+      ∂b/∂t = ∇·(Db_eff·∇b) − χ·∇·(b·∇n) + μ·b·n/(1+kq·b) − d·b·(1−n)
       ∂n/∂t = Dn·∇²n − γ·b·n
 
     Key mechanisms:
     - Density-dependent motility Db/(1+δ·b): sharp branch tips
-    - Allee effect b/(b+0.01): prevents background noise growth
     - Quorum sensing 1/(1+kq·b): caps growth at high density
-    - Starvation death d·b·(1−n): clears bacteria behind front → density contrast
+    - Starvation death d·b·(1−n): clears bacteria behind front
+    - Growth-front noise injection: sustains Turing instability for branching
+    - Hard threshold: prevents sub-cellular noise from growing
     """
 
     Db    = params['Db']
@@ -95,8 +96,7 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     r_seed = max(2, grid_size // 30)
     b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
-    # Noise only at seed to break symmetry — NO global noise
-    # (any global noise grows exponentially to fill the grid)
+    # Seed noise to break initial symmetry
     rng = np.random.default_rng(seed=42)
     noise_r = r_seed + 3
     noise_patch = rng.uniform(0, b0 * 0.1,
@@ -107,6 +107,9 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     # ── Save frames for animation (20 snapshots) ──────────────────────────────
     save_interval = max(1, n_steps // 20)
     frames = []
+
+    # Bacterial density threshold (mimics discrete nature of cells)
+    b_threshold = 1e-4
 
     # ── Time integration (explicit finite differences) ────────────────────────
     for step in range(n_steps):
@@ -148,7 +151,6 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         growth = mu * b * n / (1.0 + kq * b)
 
         # Starvation death: bacteria die where nutrients are depleted
-        # Creates empty space behind advancing front → density contrast
         death = d_death * b * (1.0 - n)
 
         # Updates
@@ -157,6 +159,18 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
 
         b = np.clip(b + db, 0, None)
         n = np.clip(n + dn, 0, 1)
+
+        # Hard threshold: remove sub-cellular noise (prevents diffusion haze)
+        b[b < b_threshold] = 0.0
+
+        # Growth-front noise injection (every 20 steps)
+        # Adds stochastic perturbation at the colony edge where density is low
+        # This sustains the Turing instability that creates branches
+        if step % 20 == 0:
+            front_mask = (b > b_threshold) & (b < 0.5 * b0)
+            if np.any(front_mask):
+                noise = rng.uniform(0, 0.05, b.shape) * b
+                b[front_mask] += noise[front_mask]
 
         if step % save_interval == 0:
             frames.append(b.copy())
