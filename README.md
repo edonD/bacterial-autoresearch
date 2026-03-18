@@ -11,10 +11,10 @@
 | Metric | Value | Target | Status |
 |--------|-------|--------|--------|
 | **Score** | **1.000** | ≥ 0.90 | **PASS** |
-| Fractal dimension | 1.590 | > 1.5 | PASS |
-| Branch count | 14 | > 5 | PASS |
-| Spread area | 0.095 | 0.04–0.45 | PASS |
-| Density contrast | 5.419 | > 3.0 | PASS |
+| Fractal dimension | 1.633 | > 1.5 | PASS |
+| Branch count | 13 | > 5 | PASS |
+| Spread area | 0.306 | 0.08–0.55 | PASS |
+| Density contrast | 4.940 | > 3.0 | PASS |
 
 ---
 
@@ -49,7 +49,14 @@
 | Commit | Score | Topology | Specs Met | Key Parameters |
 |--------|-------|----------|-----------|----------------|
 | 8d39172 | 0.853 | Keller-Segel baseline | 2/5 | χ/Db=759, Dn/Db=2191 |
-| 42f5a1a | **1.000** | KS + density-dep motility + quorum sensing | **5/5** | χ/Db=287, Dn/Db=559, δ=0.62 |
+| 42f5a1a | 1.000 | KS + density-dep motility + quorum sensing | 5/5 | χ/Db=287, Dn/Db=559 (old specs) |
+| 9453611 | 0.848 | + starvation death + carrying capacity | 2/5 | spread_area=1.0, colony fills grid |
+| cf88f24 | 0.771 | + seed-only noise, higher death range | 2/5 | colony still fills grid |
+| 8aa6a67 | 0.979 | nutrient-dep motility + front noise | 3/5 | χ/Db=2841, fractal_dim=1.42 |
+| 248d8be | 0.961 | + 9-point isotropic Laplacian | 4/5 | fractal_dim=1.33 |
+| a36ed9a | 0.965 | + Sobel gradient for chemotaxis | 4/5 | fractal_dim=1.38 |
+| 42bea7e | 0.975 | + stronger front noise, lower delta | 4/5 | fractal_dim=1.39 |
+| ce1caa4 | **1.000** | **+ spatially correlated front noise** | **5/5** | **χ/Db=7833, fractal_dim=1.63** |
 
 ---
 
@@ -73,13 +80,17 @@ When χ/Db > ~5 and Dn/Db > ~3, small perturbations in the growth front amplify 
 ## Current Model
 
 ```
-∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n/(1+kq·b)   [bacteria]
-∂n/∂t = Dn·∇²n  −  γ·b·n                                      [nutrient]
+∂b/∂t = ∇·(Db_eff·∇b) − χ_eff·∇·(b·∇n) + μ·b·n/(1+kq·b)   [bacteria]
+∂n/∂t = Dn·∇²n − γ·b·n                                        [nutrient]
 
-where Db_eff = Db / (1 + δ·b)   — crowded cells slow down
+Db_eff = Db·n / (1 + δ·b)   — nutrient-dependent + density-dependent motility
+χ_eff  = χ·n                — nutrient-dependent chemotaxis
 ```
 
-**Key insight**: Density-dependent motility (`δ=0.62`) was the critical addition. It prevents the colony from flooding the grid and keeps branch tips sharp. Quorum sensing (`kq`) had minimal effect at the optimized value.
+**Key innovations** (each was critical to reaching score 1.0):
+1. **Nutrient-dependent motility**: bacteria freeze when nutrients depleted — naturally limits colony size without artificial death terms
+2. **9-point isotropic Laplacian + Sobel gradients**: reduces grid-axis bias in branching direction
+3. **Spatially correlated front noise**: Gaussian-smoothed perturbation at branch-width scale forces tip-splitting and sub-branching, pushing fractal_dim above 1.5
 
 ---
 
@@ -87,10 +98,10 @@ where Db_eff = Db / (1 + δ·b)   — crowded cells slow down
 
 | Ratio | Value | Meaning |
 |-------|-------|---------|
-| χ/Db | 287.2 | Chemotaxis dominance (>5 → branching) |
-| Dn/Db | 558.8 | Long-range gradient strength |
-| μ/γ | 0.063 | Growth vs. consumption balance |
-| δ | 0.62 | Density-dependent motility strength |
+| χ/Db | 7833 | Chemotaxis dominance (>5 → branching) |
+| Dn/Db | 1876 | Long-range gradient strength |
+| μ/γ | 0.108 | Growth vs. consumption balance |
+| δ | 0.275 | Density-dependent motility strength |
 
 ---
 
@@ -98,5 +109,5 @@ where Db_eff = Db / (1 + δ·b)   — crowded cells slow down
 
 - **Model**: Keller-Segel PDE (explicit finite differences, numpy)
 - **Optimizer**: Differential Evolution (16 EC2 workers)
-- **Grid**: 200×200 (final), 120×120 (DE search)
+- **Grid**: 220×220 (final), 100×100 (DE search)
 - **Process**: AI designs topology → DE finds parameters → evaluator scores morphology
