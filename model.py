@@ -95,12 +95,16 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     r_seed = max(2, grid_size // 30)
     b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
-    # Add noise only near the seed to break symmetry (NOT everywhere)
+    # Two-scale noise for symmetry breaking:
+    # 1. Strong noise at seed edge (5% of b0) — breaks initial symmetry
+    # 2. Tiny global noise (1e-6) — seeds Turing instability at growth front
+    #    but far too small to grow into visible density on its own
     rng = np.random.default_rng(seed=42)
     noise_r = r_seed + 2
     noise_patch = rng.uniform(0, b0 * 0.05,
                               (2 * noise_r, 2 * noise_r))
     b[cx - noise_r:cx + noise_r, cy - noise_r:cy + noise_r] += noise_patch
+    b += rng.uniform(0, 1e-6, (grid_size, grid_size))
     b = np.clip(b, 0, None)
 
     # ── Save frames for animation (20 snapshots) ──────────────────────────────
