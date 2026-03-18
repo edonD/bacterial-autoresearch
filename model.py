@@ -175,13 +175,12 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         # Hard threshold: remove sub-cellular noise (prevents diffusion haze)
         b[b < b_threshold] = 0.0
 
-        # Growth-front noise injection (every 20 steps)
-        # Adds stochastic perturbation at the colony edge where density is low
-        # This sustains the Turing instability that creates branches
-        if step % 20 == 0:
-            front_mask = (b > b_threshold) & (b < 0.5 * b0)
+        # Growth-front noise injection (every 10 steps)
+        # Strong perturbation at colony edge forces tip-splitting → sub-branches
+        if step % 10 == 0:
+            front_mask = (b > b_threshold) & (b < 0.3 * b0)
             if np.any(front_mask):
-                noise = rng.uniform(0, 0.05, b.shape) * b
+                noise = rng.uniform(0, 0.15, b.shape) * b
                 b[front_mask] += noise[front_mask]
 
         if step % save_interval == 0:
