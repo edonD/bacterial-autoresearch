@@ -97,8 +97,12 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     r_seed = max(2, grid_size // 30)
     b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
+    # Add noise only near the seed to break symmetry (NOT everywhere)
     rng = np.random.default_rng(seed=42)
-    b += rng.uniform(0, b0 * 0.01, (grid_size, grid_size))
+    noise_r = r_seed + 2
+    noise_patch = rng.uniform(0, b0 * 0.05,
+                              (2 * noise_r, 2 * noise_r))
+    b[cx - noise_r:cx + noise_r, cy - noise_r:cy + noise_r] += noise_patch
     b = np.clip(b, 0, None)
 
     # ── Save frames for animation (20 snapshots) ──────────────────────────────
