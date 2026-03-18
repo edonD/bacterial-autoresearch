@@ -59,41 +59,41 @@ DX        = 1.0   # grid spacing
 
 def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     """
-    Keller-Segel chemotaxis model — starting topology.
+    Keller-Segel with density-dependent motility + quorum sensing.
 
     Two coupled PDEs:
-      ∂b/∂t = Db·∇²b  −  χ·∇·(b·∇n)  +  μ·b·n        [bacteria]
-      ∂n/∂t = Dn·∇²n  −  γ·b·n                         [nutrient]
+      ∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n/(1+kq·b)   [bacteria]
+      ∂n/∂t = Dn·∇²n  −  γ·b·n                                      [nutrient]
 
-    Branching mechanism:
-      When χ/Db >> 1, bacteria strongly follow nutrient gradients.
-      Nutrient-depleted regions behind the front create a Turing-like instability
-      that amplifies small perturbations into finger-shaped branches.
-      The number and shape of branches depend on χ, Db, Dn, and the growth/consumption balance.
+    where Db_eff = Db / (1 + delta*b)  — crowded cells slow down
+
+    Branching: chemotaxis destabilizes the front.
+    Density-dependent motility: keeps branch tips sharp.
+    Quorum sensing: caps growth at high density, prevents grid-filling.
     """
 
-    Db    = params['Db']     # bacterial random motility coefficient
-    Dn    = params['Dn']     # nutrient diffusion coefficient
-    chi   = params['chi']    # chemotaxis sensitivity (bacteria move up nutrient gradient)
-    mu    = params['mu']     # bacterial growth rate (per nutrient unit per time)
-    gamma = params['gamma']  # nutrient consumption rate per bacterium
-    b0    = params['b0']     # initial bacterial density at inoculation point
+    Db    = params['Db']
+    Dn    = params['Dn']
+    chi   = params['chi']
+    mu    = params['mu']
+    gamma = params['gamma']
+    b0    = params['b0']
+    delta = params['delta']  # density-dependent motility strength
+    kq    = params['kq']     # quorum sensing saturation
 
     # ── Numerical stability check ──────────────────────────────────────────────
     max_diff = max(Db, Dn)
     if max_diff * dt / (dx ** 2) > 0.45:
-        return None  # unstable — DE will learn to avoid this region
+        return None
 
     # ── Initialize fields ──────────────────────────────────────────────────────
     b = np.zeros((grid_size, grid_size), dtype=np.float64)
-    n = np.ones((grid_size, grid_size), dtype=np.float64)   # nutrient: uniform at t=0
+    n = np.ones((grid_size, grid_size), dtype=np.float64)
 
-    # Inoculate a small central patch
     cx, cy = grid_size // 2, grid_size // 2
     r_seed = max(2, grid_size // 30)
     b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
-    # Add tiny noise to break perfect symmetry (allows branches to form)
     rng = np.random.default_rng(seed=42)
     b += rng.uniform(0, b0 * 0.01, (grid_size, grid_size))
     b = np.clip(b, 0, None)
@@ -105,31 +105,47 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     # ── Time integration (explicit finite differences) ────────────────────────
     for step in range(n_steps):
 
-        # Laplacian of b and n (periodic boundary)
-        lap_b = (np.roll(b, 1, 0) + np.roll(b, -1, 0) +
-                 np.roll(b, 1, 1) + np.roll(b, -1, 1) - 4 * b) / dx**2
+        # Density-dependent effective diffusion
+        Db_eff = Db / (1.0 + delta * b)
 
+        # Laplacian of b with spatially varying diffusion: ∇·(Db_eff·∇b)
+        # Use flux-based approach for variable coefficient diffusion
+        # Gradients at cell faces
+        b_xp = np.roll(b, -1, 1)  # b at i+1
+        b_xm = np.roll(b, 1, 1)   # b at i-1
+        b_yp = np.roll(b, -1, 0)  # b at j+1
+        b_ym = np.roll(b, 1, 0)   # b at j-1
+
+        Db_eff_xp = np.roll(Db_eff, -1, 1)
+        Db_eff_xm = np.roll(Db_eff, 1, 1)
+        Db_eff_yp = np.roll(Db_eff, -1, 0)
+        Db_eff_ym = np.roll(Db_eff, 1, 0)
+
+        # Diffusive flux at interfaces (average diffusivity)
+        diff_b = (0.5 * (Db_eff + Db_eff_xp) * (b_xp - b) -
+                  0.5 * (Db_eff + Db_eff_xm) * (b - b_xm) +
+                  0.5 * (Db_eff + Db_eff_yp) * (b_yp - b) -
+                  0.5 * (Db_eff + Db_eff_ym) * (b - b_ym)) / dx**2
+
+        # Nutrient Laplacian (constant diffusion)
         lap_n = (np.roll(n, 1, 0) + np.roll(n, -1, 0) +
                  np.roll(n, 1, 1) + np.roll(n, -1, 1) - 4 * n) / dx**2
 
         # Chemotaxis: −χ ∇·(b ∇n)
-        # Central-difference gradient of n
         dn_dx = (np.roll(n, -1, 1) - np.roll(n, 1, 1)) / (2 * dx)
         dn_dy = (np.roll(n, -1, 0) - np.roll(n, 1, 0)) / (2 * dx)
 
-        # Flux components
         flux_x = chi * b * dn_dx
         flux_y = chi * b * dn_dy
 
-        # Divergence of flux
         div_chemo = ((np.roll(flux_x, -1, 1) - np.roll(flux_x, 1, 1)) / (2 * dx) +
                      (np.roll(flux_y, -1, 0) - np.roll(flux_y, 1, 0)) / (2 * dx))
 
-        # Growth (nutrient-limited)
-        growth = mu * b * n
+        # Growth with quorum sensing (saturates at high density)
+        growth = mu * b * n / (1.0 + kq * b)
 
         # Updates
-        db = dt * (Db * lap_b - div_chemo + growth)
+        db = dt * (diff_b - div_chemo + growth)
         dn = dt * (Dn * lap_n - gamma * b * n)
 
         b = np.clip(b + db, 0, None)
@@ -138,6 +154,6 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         if step % save_interval == 0:
             frames.append(b.copy())
 
-    frames.append(b.copy())  # always include final frame
+    frames.append(b.copy())
 
     return {'b': b, 'n': n, 'frames': frames}
