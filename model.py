@@ -49,6 +49,7 @@ NUMERICAL STABILITY:
 """
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
 
 # ─── Grid constants (set by evaluate.py via import, do NOT change here) ────────
 GRID_SIZE = 120   # spatial grid NxN (evaluate.py may override)
@@ -175,13 +176,17 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         # Hard threshold: remove sub-cellular noise (prevents diffusion haze)
         b[b < b_threshold] = 0.0
 
-        # Growth-front noise injection (every 10 steps)
-        # Strong perturbation at colony edge forces tip-splitting → sub-branches
-        if step % 10 == 0:
+        # Growth-front noise injection (every 8 steps)
+        # Spatially correlated noise at branch-width scale → tip-splitting
+        if step % 8 == 0:
             front_mask = (b > b_threshold) & (b < 0.3 * b0)
             if np.any(front_mask):
-                noise = rng.uniform(0, 0.15, b.shape) * b
-                b[front_mask] += noise[front_mask]
+                raw_noise = rng.standard_normal(b.shape)
+                # Smooth to branch-width scale (~3 cells)
+                corr_noise = gaussian_filter(raw_noise, sigma=2.0)
+                # Normalize and scale
+                corr_noise = 0.2 * corr_noise / (np.abs(corr_noise).max() + 1e-10)
+                b[front_mask] *= (1.0 + corr_noise[front_mask])
 
         if step % save_interval == 0:
             frames.append(b.copy())
