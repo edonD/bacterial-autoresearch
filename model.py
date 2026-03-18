@@ -110,8 +110,7 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     frames = []
 
     # Bacterial density threshold (mimics discrete nature of cells)
-    # Lower threshold preserves more branch-tip structure
-    b_threshold = 1e-5
+    b_threshold = 1e-4
 
     # ── Time integration (explicit finite differences) ────────────────────────
     for step in range(n_steps):
@@ -136,13 +135,23 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
                   0.5 * (Db_eff + Db_eff_yp) * (b_yp - b) -
                   0.5 * (Db_eff + Db_eff_ym) * (b - b_ym)) / dx**2
 
-        # Nutrient Laplacian
-        lap_n = (np.roll(n, 1, 0) + np.roll(n, -1, 0) +
-                 np.roll(n, 1, 1) + np.roll(n, -1, 1) - 4 * n) / dx**2
+        # Nutrient Laplacian (9-point isotropic stencil for rotational symmetry)
+        # Reduces numerical anisotropy that biases branches to grid axes
+        n_xp = np.roll(n, -1, 1)
+        n_xm = np.roll(n, 1, 1)
+        n_yp = np.roll(n, -1, 0)
+        n_ym = np.roll(n, 1, 0)
+        n_xpyp = np.roll(np.roll(n, -1, 1), -1, 0)
+        n_xmyp = np.roll(np.roll(n, 1, 1), -1, 0)
+        n_xpym = np.roll(np.roll(n, -1, 1), 1, 0)
+        n_xmym = np.roll(np.roll(n, 1, 1), 1, 0)
+        lap_n = (4*(n_xp + n_xm + n_yp + n_ym) +
+                 (n_xpyp + n_xmyp + n_xpym + n_xmym) -
+                 20*n) / (6 * dx**2)
 
         # Chemotaxis: −χ ∇·(b ∇n)
-        dn_dx = (np.roll(n, -1, 1) - np.roll(n, 1, 1)) / (2 * dx)
-        dn_dy = (np.roll(n, -1, 0) - np.roll(n, 1, 0)) / (2 * dx)
+        dn_dx = (n_xp - n_xm) / (2 * dx)
+        dn_dy = (n_yp - n_ym) / (2 * dx)
 
         # Nutrient-dependent chemotaxis: no energy to chase gradients in depleted zones
         chi_eff = chi * n
