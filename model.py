@@ -59,18 +59,20 @@ DX        = 1.0   # grid spacing
 
 def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     """
-    Keller-Segel with density-dependent motility + quorum sensing + starvation death.
+    Keller-Segel with nutrient-dependent motility.
 
     Two coupled PDEs:
-      ∂b/∂t = ∇·(Db_eff·∇b) − χ·∇·(b·∇n) + μ·b·n/(1+kq·b) − d·b·(1−n)
+      ∂b/∂t = ∇·(Db_eff·∇b) − χ_eff·∇·(b·∇n) + μ·b·n/(1+kq·b)
       ∂n/∂t = Dn·∇²n − γ·b·n
 
     Key mechanisms:
-    - Density-dependent motility Db/(1+δ·b): sharp branch tips
-    - Quorum sensing 1/(1+kq·b): caps growth at high density
-    - Starvation death d·b·(1−n): clears bacteria behind front
-    - Growth-front noise injection: sustains Turing instability for branching
-    - Hard threshold: prevents sub-cellular noise from growing
+    - Nutrient-dependent motility: Db_eff = Db·n/(1+δ·b)
+      Bacteria need energy to move — freeze when nutrients depleted
+    - Nutrient-dependent chemotaxis: χ_eff = χ·n
+      No chasing gradients without energy
+    - Quorum sensing: caps growth at high density
+    - Growth-front noise: sustains Turing instability for branching
+    - This naturally limits colony size: bacteria immobilize behind the front
     """
 
     Db    = params['Db']
@@ -81,7 +83,6 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     b0    = params['b0']
     delta = params['delta']    # density-dependent motility strength
     kq    = params['kq']       # quorum sensing saturation
-    d_death = params['d_death']  # starvation death rate
 
     # ── Numerical stability check ──────────────────────────────────────────────
     max_diff = max(Db, Dn)
@@ -114,8 +115,9 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     # ── Time integration (explicit finite differences) ────────────────────────
     for step in range(n_steps):
 
-        # Density-dependent effective diffusion
-        Db_eff = Db / (1.0 + delta * b)
+        # Nutrient-dependent + density-dependent effective diffusion
+        # Bacteria need nutrients to move; freeze in depleted zones
+        Db_eff = Db * n / (1.0 + delta * b)
 
         # Laplacian of b with spatially varying diffusion: ∇·(Db_eff·∇b)
         b_xp = np.roll(b, -1, 1)
@@ -141,8 +143,10 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         dn_dx = (np.roll(n, -1, 1) - np.roll(n, 1, 1)) / (2 * dx)
         dn_dy = (np.roll(n, -1, 0) - np.roll(n, 1, 0)) / (2 * dx)
 
-        flux_x = chi * b * dn_dx
-        flux_y = chi * b * dn_dy
+        # Nutrient-dependent chemotaxis: no energy to chase gradients in depleted zones
+        chi_eff = chi * n
+        flux_x = chi_eff * b * dn_dx
+        flux_y = chi_eff * b * dn_dy
 
         div_chemo = ((np.roll(flux_x, -1, 1) - np.roll(flux_x, 1, 1)) / (2 * dx) +
                      (np.roll(flux_y, -1, 0) - np.roll(flux_y, 1, 0)) / (2 * dx))
@@ -150,11 +154,8 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         # Growth with quorum sensing (saturates at high density)
         growth = mu * b * n / (1.0 + kq * b)
 
-        # Starvation death: bacteria die where nutrients are depleted
-        death = d_death * b * (1.0 - n)
-
-        # Updates
-        db = dt * (diff_b - div_chemo + growth - death)
+        # Updates (no explicit death — bacteria simply freeze when nutrients depleted)
+        db = dt * (diff_b - div_chemo + growth)
         dn = dt * (Dn * lap_n - gamma * b * n)
 
         b = np.clip(b + db, 0, None)

@@ -1,5 +1,5 @@
 name,min,max,scale
-Db,0.001,0.3,log
+Db,0.001,0.5,log
 Dn,0.5,8.0,log
 chi,0.1,8.0,log
 mu,0.01,1.5,log
@@ -7,4 +7,3 @@ gamma,0.1,5.0,log
 b0,0.3,2.0,lin
 delta,0.1,5.0,log
 kq,0.01,10.0,log
-d_death,0.005,0.3,log
