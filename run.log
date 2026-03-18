@@ -71,7 +71,7 @@ Running final high-resolution simulation (220×220, 5000 steps)...
   EVALUATION REPORT — Fractal Dendritic Colony
 ══════════════════════════════════════════════════════════════════════
 
-  Score: 1.000 / 1.00    Time: 1012.6s
+  Score: 1.000 / 1.00    Time: 1020.6s
 
   Spec                       Target     Measured   Unit  Status
   ────────────────────────────────────────────────────────────────────
