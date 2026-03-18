@@ -95,14 +95,18 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
 
     cx, cy = grid_size // 2, grid_size // 2
     r_seed = max(2, grid_size // 30)
-    b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
-    # Seed noise to break initial symmetry
+    # Circular seed (avoids axis-aligned branching artifact from square seeds)
+    yy, xx = np.ogrid[:grid_size, :grid_size]
+    dist = np.sqrt((xx - cx)**2 + (yy - cy)**2)
+    seed_mask = dist <= r_seed
+    b[seed_mask] = b0
+
+    # Noise in annular ring around seed to break symmetry isotropically
     rng = np.random.default_rng(seed=42)
-    noise_r = r_seed + 3
-    noise_patch = rng.uniform(0, b0 * 0.1,
-                              (2 * noise_r, 2 * noise_r))
-    b[cx - noise_r:cx + noise_r, cy - noise_r:cy + noise_r] += noise_patch
+    noise_mask = (dist > r_seed * 0.5) & (dist <= r_seed + 4)
+    noise = rng.uniform(0, b0 * 0.15, (grid_size, grid_size))
+    b[noise_mask] += noise[noise_mask]
     b = np.clip(b, 0, None)
 
     # ── Save frames for animation (20 snapshots) ──────────────────────────────
@@ -164,13 +168,12 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         # Hard threshold: remove sub-cellular noise (prevents diffusion haze)
         b[b < b_threshold] = 0.0
 
-        # Growth-front noise injection (every 20 steps)
-        # Adds stochastic perturbation at the colony edge where density is low
-        # This sustains the Turing instability that creates branches
-        if step % 20 == 0:
-            front_mask = (b > b_threshold) & (b < 0.5 * b0)
+        # Growth-front noise injection (every 10 steps)
+        # Stronger perturbation at colony edge promotes sub-branching
+        if step % 10 == 0:
+            front_mask = (b > b_threshold) & (b < 0.3 * b0)
             if np.any(front_mask):
-                noise = rng.uniform(0, 0.05, b.shape) * b
+                noise = rng.uniform(0, 0.1, b.shape) * b
                 b[front_mask] += noise[front_mask]
 
         if step % save_interval == 0:
