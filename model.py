@@ -59,17 +59,19 @@ DX        = 1.0   # grid spacing
 
 def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     """
-    Keller-Segel with density-dependent motility + quorum sensing.
+    Keller-Segel with density-dependent motility + starvation death.
 
     Two coupled PDEs:
-      ∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n/(1+kq·b)   [bacteria]
-      ∂n/∂t = Dn·∇²n  −  γ·b·n                                      [nutrient]
+      ∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n·(1−b/K)  −  d·b·(1−n)   [bacteria]
+      ∂n/∂t = Dn·∇²n  −  γ·b·n                                                    [nutrient]
 
     where Db_eff = Db / (1 + delta*b)  — crowded cells slow down
 
-    Branching: chemotaxis destabilizes the front.
-    Density-dependent motility: keeps branch tips sharp.
-    Quorum sensing: caps growth at high density, prevents grid-filling.
+    Key mechanisms:
+    - Density-dependent motility: keeps branch tips sharp
+    - Logistic carrying capacity K: prevents unbounded density
+    - Starvation death d*(1-n): bacteria die where nutrients depleted,
+      creating empty space behind advancing front → fractal boundary
     """
 
     Db    = params['Db']
@@ -78,8 +80,9 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     mu    = params['mu']
     gamma = params['gamma']
     b0    = params['b0']
-    delta = params['delta']  # density-dependent motility strength
-    kq    = params['kq']     # quorum sensing saturation
+    delta = params['delta']   # density-dependent motility strength
+    d_death = params['d_death']  # starvation death rate
+    K     = params['K']       # carrying capacity
 
     # ── Numerical stability check ──────────────────────────────────────────────
     max_diff = max(Db, Dn)
@@ -109,25 +112,22 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         Db_eff = Db / (1.0 + delta * b)
 
         # Laplacian of b with spatially varying diffusion: ∇·(Db_eff·∇b)
-        # Use flux-based approach for variable coefficient diffusion
-        # Gradients at cell faces
-        b_xp = np.roll(b, -1, 1)  # b at i+1
-        b_xm = np.roll(b, 1, 1)   # b at i-1
-        b_yp = np.roll(b, -1, 0)  # b at j+1
-        b_ym = np.roll(b, 1, 0)   # b at j-1
+        b_xp = np.roll(b, -1, 1)
+        b_xm = np.roll(b, 1, 1)
+        b_yp = np.roll(b, -1, 0)
+        b_ym = np.roll(b, 1, 0)
 
         Db_eff_xp = np.roll(Db_eff, -1, 1)
         Db_eff_xm = np.roll(Db_eff, 1, 1)
         Db_eff_yp = np.roll(Db_eff, -1, 0)
         Db_eff_ym = np.roll(Db_eff, 1, 0)
 
-        # Diffusive flux at interfaces (average diffusivity)
         diff_b = (0.5 * (Db_eff + Db_eff_xp) * (b_xp - b) -
                   0.5 * (Db_eff + Db_eff_xm) * (b - b_xm) +
                   0.5 * (Db_eff + Db_eff_yp) * (b_yp - b) -
                   0.5 * (Db_eff + Db_eff_ym) * (b - b_ym)) / dx**2
 
-        # Nutrient Laplacian (constant diffusion)
+        # Nutrient Laplacian
         lap_n = (np.roll(n, 1, 0) + np.roll(n, -1, 0) +
                  np.roll(n, 1, 1) + np.roll(n, -1, 1) - 4 * n) / dx**2
 
@@ -141,11 +141,14 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         div_chemo = ((np.roll(flux_x, -1, 1) - np.roll(flux_x, 1, 1)) / (2 * dx) +
                      (np.roll(flux_y, -1, 0) - np.roll(flux_y, 1, 0)) / (2 * dx))
 
-        # Growth with quorum sensing (saturates at high density)
-        growth = mu * b * n / (1.0 + kq * b)
+        # Growth: logistic with nutrient limitation
+        growth = mu * b * n * np.maximum(0, 1.0 - b / K)
+
+        # Starvation death: bacteria die where nutrients are depleted
+        death = d_death * b * (1.0 - n)
 
         # Updates
-        db = dt * (diff_b - div_chemo + growth)
+        db = dt * (diff_b - div_chemo + growth - death)
         dn = dt * (Dn * lap_n - gamma * b * n)
 
         b = np.clip(b + db, 0, None)
