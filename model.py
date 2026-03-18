@@ -59,19 +59,18 @@ DX        = 1.0   # grid spacing
 
 def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     """
-    Keller-Segel with density-dependent motility + starvation death.
+    Keller-Segel with density-dependent motility + quorum sensing.
 
     Two coupled PDEs:
-      ∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n·(1−b/K)  −  d·b·(1−n)   [bacteria]
-      ∂n/∂t = Dn·∇²n  −  γ·b·n                                                    [nutrient]
+      ∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n/(1+kq·b)   [bacteria]
+      ∂n/∂t = Dn·∇²n  −  γ·b·n                                      [nutrient]
 
     where Db_eff = Db / (1 + delta*b)  — crowded cells slow down
 
-    Key mechanisms:
-    - Density-dependent motility: keeps branch tips sharp
-    - Logistic carrying capacity K: prevents unbounded density
-    - Starvation death d*(1-n): bacteria die where nutrients depleted,
-      creating empty space behind advancing front → fractal boundary
+    Branching: chemotaxis destabilizes the front.
+    Density-dependent motility: keeps branch tips sharp.
+    Quorum sensing: caps growth at high density.
+    Seed-only noise: prevents background contamination.
     """
 
     Db    = params['Db']
@@ -80,9 +79,8 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     mu    = params['mu']
     gamma = params['gamma']
     b0    = params['b0']
-    delta = params['delta']   # density-dependent motility strength
-    d_death = params['d_death']  # starvation death rate
-    K     = params['K']       # carrying capacity
+    delta = params['delta']  # density-dependent motility strength
+    kq    = params['kq']     # quorum sensing saturation
 
     # ── Numerical stability check ──────────────────────────────────────────────
     max_diff = max(Db, Dn)
@@ -145,14 +143,11 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         div_chemo = ((np.roll(flux_x, -1, 1) - np.roll(flux_x, 1, 1)) / (2 * dx) +
                      (np.roll(flux_y, -1, 0) - np.roll(flux_y, 1, 0)) / (2 * dx))
 
-        # Growth: logistic with nutrient limitation
-        growth = mu * b * n * np.maximum(0, 1.0 - b / K)
-
-        # Starvation death: bacteria die where nutrients are depleted
-        death = d_death * b * (1.0 - n)
+        # Growth with quorum sensing (saturates at high density)
+        growth = mu * b * n / (1.0 + kq * b)
 
         # Updates
-        db = dt * (diff_b - div_chemo + growth - death)
+        db = dt * (diff_b - div_chemo + growth)
         dn = dt * (Dn * lap_n - gamma * b * n)
 
         b = np.clip(b + db, 0, None)
