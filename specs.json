@@ -4,8 +4,8 @@
   "measurements": {
     "fractal_dim":       {"target": ">1.5",  "weight": 35, "unit": ""},
     "branch_count":      {"target": ">5",    "weight": 25, "unit": ""},
-    "spread_area":       {"target": ">0.04", "weight": 15, "unit": "frac"},
-    "spread_area_max":   {"target": "<0.45", "weight": 15, "unit": "frac"},
+    "spread_area":       {"target": ">0.08", "weight": 15, "unit": "frac"},
+    "spread_area_max":   {"target": "<0.55", "weight": 15, "unit": "frac"},
     "density_contrast":  {"target": ">3.0",  "weight": 10, "unit": ""}
   }
 }

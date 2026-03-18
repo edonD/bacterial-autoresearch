@@ -3,3 +3,22 @@ unknown	1.000	Fractal Dendritic Colony	4/4	Db=8.000e-01, Dn=1.000e-01, b0=5.717e
 unknown	0.853	Fractal Dendritic Colony	2/5	Db=1.753e-03, Dn=3.842e+00, b0=2.113e-01, chi=1.332e+00, gamma=2.831e+00, mu=3.318e-02
 8d39172	0.853	Fractal Dendritic Colony	2/5	Db=1.753e-03, Dn=3.842e+00, b0=2.113e-01, chi=1.332e+00, gamma=2.831e+00, mu=3.318e-02
 3366bb9	1.000	Fractal Dendritic Colony	5/5	Db=1.000e-03, Dn=5.588e-01, b0=1.909e+00, chi=2.872e-01, delta=6.195e-01, gamma=1.064e+00, kq=1.000e-02, mu=6.692e-02
+f2bde83	0.848	Fractal Dendritic Colony	2/5	Db=1.000e-03, Dn=5.077e-01, b0=2.000e+00, chi=2.835e-01, delta=1.000e-01, gamma=5.000e-02, kq=1.145e+00, mu=1.060e-02
+9453611	0.771	Fractal Dendritic Colony	2/5	Db=1.000e-03, Dn=1.149e-01, K=3.079e+00, b0=1.000e-01, chi=3.292e-01, d_death=2.210e-03, delta=2.000e+01, gamma=5.000e-02, mu=2.256e-02
+cf88f24	0.484	Fractal Dendritic Colony	1/5	Db=1.093e-01, Dn=2.242e-01, K=1.000e+01, b0=2.000e+00, chi=1.604e+00, d_death=1.000e+00, delta=1.097e+00, gamma=1.424e+00, mu=1.379e+00
+cf88f24	0.373	Fractal Dendritic Colony	1/5	Db=1.000e-03, Dn=1.000e-01, K=1.000e+01, b0=8.836e-01, chi=5.000e+00, d_death=1.000e+00, delta=2.000e+01, gamma=4.609e-01, mu=6.051e-01
+7b8976a	0.538	Fractal Dendritic Colony	2/5	Db=1.000e-03, Dn=1.000e-01, b0=1.427e+00, chi=7.855e+00, delta=2.339e-01, gamma=2.155e+00, kq=1.168e-02, mu=4.917e-02
+86b10f1	0.816	Fractal Dendritic Colony	2/5	Db=1.000e-03, Dn=1.820e-01, b0=3.289e-01, chi=5.610e-02, delta=2.000e+01, gamma=3.403e-01, kq=1.381e-02, mu=3.128e-01
+cd7feba	0.880	Fractal Dendritic Colony	2/5	Db=1.000e-03, Dn=2.200e+00, b0=1.983e+00, chi=2.638e+00, delta=2.000e+01, gamma=4.988e+00, kq=1.000e-02, mu=1.500e+00
+562c7a2	0.660	Fractal Dendritic Colony	3/5	Db=1.000e-03, Dn=2.403e+00, b0=2.000e+00, chi=2.728e+00, d_death=5.870e-02, delta=1.866e+01, gamma=4.983e+00, kq=1.054e-02, mu=1.500e+00
+f986b57	0.906	Fractal Dendritic Colony	4/5	Db=1.369e-03, Dn=1.001e-01, b0=1.680e+00, chi=7.921e+00, d_death=7.951e-02, delta=7.272e-01, gamma=3.392e+00, kq=1.000e-02, mu=1.431e-02
+acf9e2b	0.407	Fractal Dendritic Colony	1/5	Db=1.006e-03, Dn=1.420e+00, b0=2.000e+00, chi=2.566e+00, d_death=4.899e-01, delta=5.000e+00, gamma=4.108e+00, kq=1.003e-02, mu=1.497e+00
+1f5edd4	0.569	Fractal Dendritic Colony	2/5	Db=1.000e-03, Dn=2.549e+00, b0=1.927e+00, chi=2.514e+00, d_death=1.135e-01, delta=4.517e+00, gamma=4.973e+00, kq=1.000e-02, mu=1.500e+00
+8aa6a67	0.979	Fractal Dendritic Colony	3/5	Db=1.105e-03, Dn=2.634e+00, b0=1.988e+00, chi=3.141e+00, delta=1.189e+00, gamma=5.000e+00, kq=1.052e-02, mu=1.498e+00
+d16d813	0.711	Fractal Dendritic Colony	3/5	Db=1.040e-03, Dn=4.835e+00, b0=1.700e+00, chi=7.758e+00, delta=5.000e+00, gamma=3.473e+00, kq=1.196e-02, mu=1.500e+00
+83808d4	0.893	Fractal Dendritic Colony	3/5	Db=1.154e-03, Dn=1.966e+00, b0=3.000e-01, chi=1.890e+00, delta=3.000e+00, gamma=4.733e+00, kq=1.787e-02, mu=2.000e+00
+0d9de7f	0.756	Fractal Dendritic Colony	2/5	Db=1.048e-03, Dn=7.069e-01, b0=2.000e+00, chi=7.998e+00, delta=4.987e+00, gamma=5.000e+00, kq=1.000e-02, mu=3.499e-01
+248d8be	0.961	Fractal Dendritic Colony	4/5	Db=1.006e-03, Dn=3.380e+00, b0=1.852e+00, chi=3.731e+00, delta=1.162e+00, gamma=5.000e+00, kq=1.077e-02, mu=1.500e+00
+a36ed9a	0.965	Fractal Dendritic Colony	3/5	Db=1.000e-03, Dn=2.470e+00, b0=1.329e+00, chi=3.018e+00, delta=5.000e+00, gamma=4.963e+00, kq=1.000e-02, mu=1.500e+00
+42bea7e	0.975	Fractal Dendritic Colony	4/5	Db=1.015e-03, Dn=2.907e+00, b0=3.000e-01, chi=2.714e+00, delta=1.000e-01, gamma=3.644e+00, kq=1.686e-02, mu=1.500e+00
+4f9bd30	1.000	Fractal Dendritic Colony	5/5	Db=1.009e-03, Dn=1.893e+00, b0=1.951e+00, chi=7.904e+00, delta=2.752e-01, gamma=4.992e+00, kq=1.000e-02, mu=5.378e-01

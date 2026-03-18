@@ -44,10 +44,10 @@ RESULTS_FILE = "results.tsv"
 PLOTS_DIR    = "plots"
 
 # ─── Simulation resolution ───────────────────────────────────────────────────
-GRID_DE    = 120   # grid size during DE search (fast)
-STEPS_DE   = 1000  # timesteps during DE search
-GRID_FINAL = 200   # grid size for final visualization (high-res)
-STEPS_FINAL = 3000  # timesteps for final visualization
+GRID_DE    = 100   # grid size during DE search (fast)
+STEPS_DE   = 800   # timesteps during DE search (~10s per sim, manageable for DE)
+GRID_FINAL = 220   # grid size for final visualization (high-res)
+STEPS_FINAL = 5000  # timesteps for final visualization
 DT = 0.05
 DX = 1.0
 
@@ -406,7 +406,7 @@ def generate_plots(sim_result: Dict, measurements: Dict, params: Dict,
     n      = sim_result["n"]
     frames = sim_result.get("frames", [b])
 
-    _plot_hero(b, n, measurements, params, score, specs)
+    _plot_hero(b, n, measurements, params, score, specs, frames)
     _plot_animation(frames)
     _plot_3d(b)
     _plot_radial(b, frames)
@@ -414,129 +414,145 @@ def generate_plots(sim_result: Dict, measurements: Dict, params: Dict,
     print(f"\nAll plots saved to ./{PLOTS_DIR}/")
 
 
-def _plot_hero(b, n, measurements, params, score, specs):
-    """Hero image: colony + nutrient + metrics panel."""
-    fig = plt.figure(figsize=(18, 8), facecolor=DARK_BG)
-    gs  = GridSpec(2, 3, figure=fig, hspace=0.35, wspace=0.3)
+def _plot_hero(b, n, measurements, params, score, specs, frames=None):
+    """
+    Cinematic hero image.
+    Left 55%  : colony fills the frame — no axes, no colorbar, just the pattern
+    Top right : nutrient depletion field (same treatment)
+    Bottom right: emergence strip — 4 snapshots showing pattern growing from nothing
+    """
+    fig = plt.figure(figsize=(20, 9), facecolor=DARK_BG)
 
-    # ── Left: bacterial density ──────────────────────────────────────────────
+    # Column widths: colony | nutrient | info
+    gs = GridSpec(3, 3, figure=fig,
+                  width_ratios=[2.8, 2.2, 1.5],
+                  height_ratios=[1, 1, 0.85],
+                  hspace=0.05, wspace=0.06)
+
+    # ── Colony — full left column, no axes ───────────────────────────────────
     ax_b = fig.add_subplot(gs[:, 0])
     ax_b.set_facecolor(DARK_BG)
-    im_b = ax_b.imshow(b, cmap="inferno", interpolation="bilinear", origin="lower")
-    fig.colorbar(im_b, ax=ax_b, fraction=0.046, pad=0.04,
-                 label="Bacterial density", shrink=0.8).ax.yaxis.set_tick_params(color=TEXT_COLOR)
-    ax_b.set_title("Bacterial Colony", color=TEXT_COLOR, fontsize=14, pad=10)
-    ax_b.tick_params(colors=TEXT_COLOR, labelsize=8)
-    for sp in ax_b.spines.values():
-        sp.set_color("#333333")
+    ax_b.imshow(b, cmap="inferno", interpolation="lanczos", origin="lower", aspect="auto")
+    ax_b.axis("off")
 
-    # overlay key metrics
+    # Minimal overlay: just score + fractal dim
     frac_d = measurements.get("fractal_dim", 0)
     n_br   = int(measurements.get("branch_count", 0))
     area   = measurements.get("spread_area", 0) * 100
-    overlay = f"Score: {score:.3f}\nFractal dim: {frac_d:.3f}\nBranches: {n_br}\nSpread: {area:.1f}%"
-    ax_b.text(0.02, 0.98, overlay, transform=ax_b.transAxes,
-              va="top", ha="left", color="white", fontsize=9,
-              bbox=dict(boxstyle="round,pad=0.4", facecolor="#1a1a1a", alpha=0.85))
-
-    # ── Center: nutrient field ────────────────────────────────────────────────
-    ax_n = fig.add_subplot(gs[:, 1])
-    ax_n.set_facecolor(DARK_BG)
-    im_n = ax_n.imshow(n, cmap="cividis", interpolation="bilinear", origin="lower")
-    fig.colorbar(im_n, ax=ax_n, fraction=0.046, pad=0.04,
-                 label="Nutrient concentration", shrink=0.8)
-    ax_n.set_title("Nutrient Depletion Field", color=TEXT_COLOR, fontsize=14, pad=10)
-    ax_n.tick_params(colors=TEXT_COLOR, labelsize=8)
-    for sp in ax_n.spines.values():
-        sp.set_color("#333333")
-
-    # ── Right top: parameter table ────────────────────────────────────────────
-    ax_p = fig.add_subplot(gs[0, 2])
-    ax_p.set_facecolor(DARK_PANEL)
-    ax_p.axis("off")
-    ax_p.set_title("Discovered Parameters", color=TEXT_COLOR, fontsize=12, pad=8)
-
-    param_lines = [f"{k:>8} = {v:.4e}" for k, v in sorted(params.items())]
-    # Add derived ratio
     chi_db = params.get("chi", 0) / max(params.get("Db", 1e-9), 1e-9)
-    dn_db  = params.get("Dn", 0)  / max(params.get("Db", 1e-9), 1e-9)
-    param_lines += ["─" * 22, f"   χ/Db = {chi_db:.1f}  (>5 → branching)",
-                               f"   Dn/Db = {dn_db:.1f}  (>3 → long-range instability)"]
+    ax_b.text(0.02, 0.01,
+              f"fractal dim {frac_d:.2f}  ·  {n_br} branches  ·  {area:.0f}% coverage",
+              transform=ax_b.transAxes, va="bottom", ha="left",
+              color="#aaaaaa", fontsize=9, fontfamily="monospace")
+    ax_b.text(0.02, 0.97, f"score  {score:.3f}",
+              transform=ax_b.transAxes, va="top", ha="left",
+              color="#44ff88" if score >= 0.9 else "#ff6644", fontsize=11,
+              fontfamily="monospace", fontweight="bold")
+    ax_b.set_title("Bacterial Colony", color=TEXT_COLOR, fontsize=13,
+                   pad=6, loc="left")
 
-    ax_p.text(0.05, 0.95, "\n".join(param_lines), transform=ax_p.transAxes,
-              va="top", ha="left", color=TEXT_COLOR, fontsize=9,
-              fontfamily="monospace",
-              bbox=dict(boxstyle="round,pad=0.5", facecolor="#0d0d0d", alpha=0.9))
+    # ── Nutrient field — top center ───────────────────────────────────────────
+    ax_n = fig.add_subplot(gs[:2, 1])
+    ax_n.set_facecolor(DARK_BG)
+    ax_n.imshow(n, cmap="cividis", interpolation="lanczos", origin="lower", aspect="auto")
+    ax_n.axis("off")
+    ax_n.set_title("Nutrient Depletion", color=TEXT_COLOR, fontsize=12,
+                   pad=6, loc="left")
 
-    # ── Right bottom: spec scorecard ──────────────────────────────────────────
-    ax_sc = fig.add_subplot(gs[1, 2])
+    # ── Emergence strip — bottom center ──────────────────────────────────────
+    if frames and len(frames) >= 4:
+        snap_axes = [fig.add_subplot(gs[2, 1])]  # placeholder — we'll use inset
+        ax_strip = fig.add_subplot(gs[2, 1])
+        ax_strip.set_facecolor(DARK_BG)
+        ax_strip.axis("off")
+        ax_strip.set_title("Emergence — from seed to fractal", color="#888888",
+                           fontsize=9, pad=4, loc="left")
+
+        n_snaps = 4
+        indices = [int(i * (len(frames) - 1) / (n_snaps - 1)) for i in range(n_snaps)]
+        vmax    = max(f.max() for f in frames) or 1.0
+
+        for k, idx in enumerate(indices):
+            left = 0.01 + k * 0.245
+            ax_s = ax_strip.inset_axes([left, 0.05, 0.23, 0.88])
+            ax_s.imshow(frames[idx], cmap="inferno", vmin=0, vmax=vmax,
+                        interpolation="bilinear", origin="lower")
+            ax_s.axis("off")
+            pct = idx / max(len(frames) - 1, 1) * 100
+            ax_s.set_title(f"t={pct:.0f}%", color="#666666", fontsize=7, pad=2)
+
+    # ── Info panel — right column ─────────────────────────────────────────────
+    ax_info = fig.add_subplot(gs[:2, 2])
+    ax_info.set_facecolor(DARK_PANEL)
+    ax_info.axis("off")
+    ax_info.set_title("AI-Discovered\nParameters", color=TEXT_COLOR,
+                      fontsize=11, pad=8, loc="left")
+
+    dn_db = params.get("Dn", 0) / max(params.get("Db", 1e-9), 1e-9)
+    lines = ([f"{k} = {v:.3e}" for k, v in sorted(params.items())]
+             + ["", f"χ/Db  = {chi_db:.0f}", f"Dn/Db = {dn_db:.0f}",
+                "", "χ/Db > 5  → branching", "Dn/Db > 3 → long range"])
+    ax_info.text(0.07, 0.92, "\n".join(lines), transform=ax_info.transAxes,
+                 va="top", color=TEXT_COLOR, fontsize=8.5, fontfamily="monospace",
+                 bbox=dict(boxstyle="round,pad=0.5", facecolor="#0a0a0a", alpha=0.9))
+
+    # ── Scorecard ─────────────────────────────────────────────────────────────
+    ax_sc = fig.add_subplot(gs[2, 2])
     ax_sc.set_facecolor(DARK_PANEL)
     ax_sc.axis("off")
-    ax_sc.set_title("Specification Scorecard", color=TEXT_COLOR, fontsize=12, pad=8)
-
-    score_lines = []
+    y = 0.93
     for name, spec in specs["measurements"].items():
         meas = measurements.get(name)
-        if meas is not None:
-            target_val = float(spec["target"][1:])
-            if spec["target"].startswith(">"):
-                met = meas >= target_val
-            else:
-                met = meas <= target_val
-            icon   = "✓" if met else "✗"
-            color  = "#44ff88" if met else "#ff4444"
-            score_lines.append((icon, f"{name}: {meas:.3f} {spec['target']}", color))
+        if meas is None:
+            continue
+        tv  = float(spec["target"][1:])
+        met = (meas >= tv if spec["target"].startswith(">") else meas <= tv)
+        c   = "#44ff88" if met else "#ff4444"
+        ax_sc.text(0.04, y, ("✓" if met else "✗"), transform=ax_sc.transAxes,
+                   color=c, fontsize=11, va="top")
+        ax_sc.text(0.18, y, f"{name}: {meas:.2f} {spec.get('unit','')}",
+                   transform=ax_sc.transAxes, color=TEXT_COLOR,
+                   fontsize=8, va="top", fontfamily="monospace")
+        y -= 0.19
 
-    y_pos = 0.92
-    for icon, text, color in score_lines:
-        ax_sc.text(0.08, y_pos, icon, transform=ax_sc.transAxes,
-                   color=color, fontsize=14, va="top")
-        ax_sc.text(0.18, y_pos, text, transform=ax_sc.transAxes,
-                   color=TEXT_COLOR, fontsize=9, va="top", fontfamily="monospace")
-        y_pos -= 0.18
-
-    # ── Title ─────────────────────────────────────────────────────────────────
-    fig.suptitle(
-        f"Bacterial Colony Autoresearch — {specs.get('name', 'Colony')}",
-        color=TEXT_COLOR, fontsize=16, y=0.98, fontweight="bold"
-    )
+    fig.suptitle("Bacterial Colony Autoresearch",
+                 color=TEXT_COLOR, fontsize=15, fontweight="bold",
+                 x=0.01, ha="left", y=0.99)
 
     out = f"{PLOTS_DIR}/colony_hero.png"
-    plt.savefig(out, dpi=160, bbox_inches="tight", facecolor=DARK_BG)
+    plt.savefig(out, dpi=180, bbox_inches="tight", facecolor=DARK_BG)
     plt.close()
     print(f"  Saved: {out}")
 
 
 def _plot_animation(frames: list):
-    """Animated GIF of colony growth from seed to mature colony."""
+    """Full-frame animated GIF — colony on black, no chrome, just the pattern growing."""
     if len(frames) < 3:
         return
 
-    fig, ax = plt.subplots(figsize=(6, 6), facecolor=DARK_BG)
+    fig, ax = plt.subplots(figsize=(7, 7), facecolor=DARK_BG)
+    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)   # zero margins
     ax.set_facecolor(DARK_BG)
     ax.axis("off")
 
     vmax = max(f.max() for f in frames) or 1.0
     im   = ax.imshow(frames[0], cmap="inferno", vmin=0, vmax=vmax,
-                     interpolation="bilinear", origin="lower", animated=True)
-    title = ax.text(0.5, 1.02, "t = 0%", transform=ax.transAxes,
-                    ha="center", va="bottom", color=TEXT_COLOR, fontsize=11)
-    progress = ax.text(0.02, 0.02,
-                       f"Bacteria: {frames[0].sum():.1f}", transform=ax.transAxes,
-                       ha="left", va="bottom", color="#ff6b35", fontsize=9)
+                     interpolation="lanczos", origin="lower")
+    # Tiny timestamp, bottom-left corner only
+    ts   = ax.text(0.01, 0.01, "0%", transform=ax.transAxes,
+                   ha="left", va="bottom", color="#555555", fontsize=8)
 
     def update(i):
         im.set_data(frames[i])
-        pct = i / (len(frames) - 1) * 100
-        title.set_text(f"Growth: {pct:.0f}%")
-        progress.set_text(f"Bacteria: {frames[i].sum():.1f}")
-        return [im, title, progress]
+        ts.set_text(f"{i/(len(frames)-1)*100:.0f}%")
+        return [im, ts]
 
     anim = animation.FuncAnimation(fig, update, frames=len(frames),
-                                   interval=120, blit=True)
+                                   interval=100, blit=True)
 
     out = f"{PLOTS_DIR}/colony_growth.gif"
-    anim.save(out, writer="pillow", fps=7)
+    anim.save(out, writer="pillow", fps=9,
+              savefig_kwargs={"facecolor": DARK_BG})
     plt.close()
     print(f"  Saved: {out}")
 
