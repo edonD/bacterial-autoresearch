@@ -144,11 +144,8 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         div_chemo = ((np.roll(flux_x, -1, 1) - np.roll(flux_x, 1, 1)) / (2 * dx) +
                      (np.roll(flux_y, -1, 0) - np.roll(flux_y, 1, 0)) / (2 * dx))
 
-        # Growth with quorum sensing + Allee effect
-        # Allee: growth requires minimum local density (prevents background noise from growing)
-        # At b=0.001, allee_factor ≈ 0.09; at b=0.1, allee_factor ≈ 0.91
-        allee_factor = b / (b + 0.01)
-        growth = mu * b * n * allee_factor / (1.0 + kq * b)
+        # Growth with quorum sensing (saturates at high density)
+        growth = mu * b * n / (1.0 + kq * b)
 
         # Starvation death: bacteria die where nutrients are depleted
         # Creates empty space behind advancing front → density contrast
