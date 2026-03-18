@@ -97,9 +97,9 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     r_seed = max(2, grid_size // 30)
     b[cx - r_seed:cx + r_seed, cy - r_seed:cy + r_seed] = b0
 
-    # Noise in wider region around seed to break symmetry
+    # Seed noise to break initial symmetry
     rng = np.random.default_rng(seed=42)
-    noise_r = r_seed + 4
+    noise_r = r_seed + 3
     noise_patch = rng.uniform(0, b0 * 0.1,
                               (2 * noise_r, 2 * noise_r))
     b[cx - noise_r:cx + noise_r, cy - noise_r:cy + noise_r] += noise_patch
@@ -110,7 +110,8 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     frames = []
 
     # Bacterial density threshold (mimics discrete nature of cells)
-    b_threshold = 1e-4
+    # Lower threshold preserves more branch-tip structure
+    b_threshold = 1e-5
 
     # ── Time integration (explicit finite differences) ────────────────────────
     for step in range(n_steps):
@@ -164,12 +165,13 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         # Hard threshold: remove sub-cellular noise (prevents diffusion haze)
         b[b < b_threshold] = 0.0
 
-        # Growth-front noise injection (every 15 steps)
-        # Perturbation at colony edge sustains Turing instability
-        if step % 15 == 0:
+        # Growth-front noise injection (every 20 steps)
+        # Adds stochastic perturbation at the colony edge where density is low
+        # This sustains the Turing instability that creates branches
+        if step % 20 == 0:
             front_mask = (b > b_threshold) & (b < 0.5 * b0)
             if np.any(front_mask):
-                noise = rng.uniform(0, 0.08, b.shape) * b
+                noise = rng.uniform(0, 0.05, b.shape) * b
                 b[front_mask] += noise[front_mask]
 
         if step % save_interval == 0:
