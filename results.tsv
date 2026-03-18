@@ -1,0 +1,3 @@
+commit	score	topology	specs_met	parameters
+unknown	1.000	Fractal Dendritic Colony	4/4	Db=8.000e-01, Dn=1.000e-01, b0=5.717e-01, chi=2.069e-01, gamma=2.010e-01, mu=1.000e-02
+unknown	0.853	Fractal Dendritic Colony	2/5	Db=1.753e-03, Dn=3.842e+00, b0=2.113e-01, chi=1.332e+00, gamma=2.831e+00, mu=3.318e-02
