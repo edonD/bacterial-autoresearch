@@ -1,0 +1,54 @@
+======================================================================
+  Bacterial Colony Autoresearch — Evaluator
+======================================================================
+
+Loading configuration...
+  Target:     Fractal Dendritic Colony
+  Parameters: 6
+  Specs:      5
+
+DE: 6 params | pop=18 | maxiter=25 | workers=16
+Estimated evaluations: 450
+  gen    0  cost=    -6.55  chi/Db=759.4  Db=1.753e-03  Dn=3.842e+00  chi=1.332e+00
+  gen   10  cost=    -6.55  chi/Db=759.4  Db=1.753e-03  Dn=3.842e+00  chi=1.332e+00
+  gen   20  cost=    -6.55  chi/Db=759.4  Db=1.753e-03  Dn=3.842e+00  chi=1.332e+00
+
+Running final high-resolution simulation (200×200, 3000 steps)...
+
+══════════════════════════════════════════════════════════════════════
+  EVALUATION REPORT — Fractal Dendritic Colony
+══════════════════════════════════════════════════════════════════════
+
+  Score: 0.853 / 1.00    Time: 31.6s
+
+  Spec                       Target     Measured   Unit  Status
+  ────────────────────────────────────────────────────────────────────
+  fractal_dim                  >1.5       1.3741         FAIL ✗
+  branch_count                   >5      12.0000         PASS ✓
+  spread_area                 >0.04       0.9796   frac  PASS ✓
+  spread_area_max             <0.45       0.9796   frac  FAIL ✗
+  density_contrast             >3.0       1.8968         FAIL ✗
+
+  Discovered Parameters:
+    Db           = 1.7535e-03
+    Dn           = 3.8423e+00
+    b0           = 2.1128e-01
+    chi          = 1.3315e+00
+    gamma        = 2.8310e+00
+    mu           = 3.3181e-02
+
+  Key ratios:  χ/Db = 759.4   Dn/Db = 2191.3
+
+══════════════════════════════════════════════════════════════════════
+
+Generating visualizations...
+  Saved: plots/colony_hero.png
+  Saved: plots/colony_growth.gif
+  Saved: plots/colony_3d.png
+  Saved: plots/colony_analysis.png
+
+All plots saved to ./plots/
+
+Saved: best_parameters.json, results.tsv
+Score: 0.853  (FAIL — keep iterating)
+
