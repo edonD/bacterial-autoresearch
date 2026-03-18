@@ -120,12 +120,24 @@ Look at the generated plots:
 - `plots/colony_3d.png` — 3D surface of bacterial density
 - `plots/colony_analysis.png` — radial profile + growth curve
 
-### 3. Decide: Topology Change or Done?
+### 3. Update README.md
+
+**After EVERY evaluation run** (pass or fail), update `README.md` with the latest results so the human can check progress at any time:
+
+1. **Update the metrics table** — fill in measured values and pass/fail status
+2. **Update the Experiment Log** — append a new row with commit hash, score, topology name, specs met, and the key χ/Db and Dn/Db ratios
+3. **Update the Key Ratios table** — fill in the discovered χ/Db, Dn/Db, μ/γ values
+4. **The plots update automatically** — `colony_hero.png`, `colony_growth.gif`, `colony_3d.png`, `colony_analysis.png` are overwritten by evaluate.py each run. The README already references them — no change needed.
+5. **Commit everything**: `git add -A && git commit -m "[bacterial] score: X.XX | <topology> | <brief observation>"`
+
+The README is how the human checks your progress. Keep it clear and accurate.
+
+### 4. Decide: Topology Change or Done?
 
 **If score ≥ 0.90:**
-- Log the result
-- Commit: `git add -A && git commit -m "[bacterial] score: X.XX | <model description>"`
-- Report: what biological conditions produce this morphology? What are the key ratios (χ/Db, Dn/Db)?
+- Update README with final results and a short paragraph explaining what biological conditions produce this morphology
+- Commit with: `git add -A && git commit -m "[bacterial] SOLVED score: X.XX | <model description>"`
+- Write the key insight: "Fractal branching requires χ/Db > X and Dn/Db > Y"
 
 **If score < 0.90:**
 - Identify which specs are failing and why
@@ -134,14 +146,14 @@ Look at the generated plots:
 - Commit the topology change: `git add -A && git commit -m "[bacterial] topology: <what changed>"`
 - Go to step 1
 
-### 4. Log Result
+### 5. Log Result
 
 Append to `results.tsv`:
 ```
 commit	score	topology_name	specs_met	parameters
 ```
 
-### 5. NEVER STOP
+### 6. NEVER STOP
 
 Keep iterating. Every experiment informs the next model decision.
 
