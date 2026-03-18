@@ -59,18 +59,17 @@ DX        = 1.0   # grid spacing
 
 def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     """
-    Keller-Segel with density-dependent motility + quorum sensing.
+    Keller-Segel with density-dependent motility + quorum sensing + starvation death.
 
     Two coupled PDEs:
-      ∂b/∂t = ∇·(Db_eff·∇b)  −  χ·∇·(b·∇n)  +  μ·b·n/(1+kq·b)   [bacteria]
-      ∂n/∂t = Dn·∇²n  −  γ·b·n                                      [nutrient]
+      ∂b/∂t = ∇·(Db_eff·∇b) − χ·∇·(b·∇n) + μ·b·n·allee/(1+kq·b) − d·b·(1−n)
+      ∂n/∂t = Dn·∇²n − γ·b·n
 
-    where Db_eff = Db / (1 + delta*b)  — crowded cells slow down
-
-    Branching: chemotaxis destabilizes the front.
-    Density-dependent motility: keeps branch tips sharp.
-    Quorum sensing: caps growth at high density.
-    Seed-only noise: prevents background contamination.
+    Key mechanisms:
+    - Density-dependent motility Db/(1+δ·b): sharp branch tips
+    - Allee effect b/(b+0.01): prevents background noise growth
+    - Quorum sensing 1/(1+kq·b): caps growth at high density
+    - Starvation death d·b·(1−n): clears bacteria behind front → density contrast
     """
 
     Db    = params['Db']
@@ -79,8 +78,9 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
     mu    = params['mu']
     gamma = params['gamma']
     b0    = params['b0']
-    delta = params['delta']  # density-dependent motility strength
-    kq    = params['kq']     # quorum sensing saturation
+    delta = params['delta']    # density-dependent motility strength
+    kq    = params['kq']       # quorum sensing saturation
+    d_death = params['d_death']  # starvation death rate
 
     # ── Numerical stability check ──────────────────────────────────────────────
     max_diff = max(Db, Dn)
@@ -150,8 +150,12 @@ def run_simulation(params, grid_size=GRID_SIZE, n_steps=N_STEPS, dt=DT, dx=DX):
         allee_factor = b / (b + 0.01)
         growth = mu * b * n * allee_factor / (1.0 + kq * b)
 
+        # Starvation death: bacteria die where nutrients are depleted
+        # Creates empty space behind advancing front → density contrast
+        death = d_death * b * (1.0 - n)
+
         # Updates
-        db = dt * (diff_b - div_chemo + growth)
+        db = dt * (diff_b - div_chemo + growth - death)
         dn = dt * (Dn * lap_n - gamma * b * n)
 
         b = np.clip(b + db, 0, None)
